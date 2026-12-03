@@ -27,8 +27,24 @@ def load_instance(input_file_name):
     
 
 def encode(instance):
+    n, edges1, edges2 = instance
     cnf = []
-    return (cnf, nr_vars)
+    def identifier(u,v):
+        return u * n + v + 1
+    
+    for u in range(n):
+        cnf.append([identifier(u, v) for v in range(n)] + [0])
+        for v1 in range(n):
+            for v2 in range(v1 + 1, n):
+                cnf.append([-identifier(u, v1), -identifier(u, v2), 0])
+                
+    for v in range(n):
+        cnf.append([identifier(u, v) for u in range(n)] + [0])
+        for u1 in range(n):
+            for u2 in range(u1 + 1, n):
+                cnf.append([-identifier(u1, v), -identifier(u2, v), 0])
+                    
+    return (cnf, n*n)
 
 def call_solver(cnf, nr_vars, output_name, solver_name, verbosity):
     # print CNF into formula.cnf in DIMACS format
