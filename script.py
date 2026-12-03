@@ -2,7 +2,29 @@ import subprocess
 from argparse import ArgumentParser
 
 def load_instance(input_file_name):
-    pass
+    
+    with open(input_file_name,"r") as f:
+        parts = f.read().split()
+    
+    iterator = iter(parts)
+    n = int(next(iterator))
+    m = int(next(iterator))
+
+    edges1 = [set() for _ in range(n)]
+    edges2 = [set() for _ in range(n)]
+
+    for _ in range(m):
+        u, v = int(next(iterator)), int(next(iterator))
+        edges1[u].add(v)
+        edges1[v].add(u)
+
+    for _ in range(m):
+        u, v = int(next(iterator)), int(next(iterator))
+        edges2[u].add(v)
+        edges2[v].add(u)
+
+    return n, edges1, edges2
+    
 
 def encode(instance):
     cnf = []
@@ -38,7 +60,7 @@ def print_result(result):
 
     print()
     print("##################################################################")
-    print("###########[ Human readable result of the tile puzzle ]###########")
+    print("###########[ Isomorphism G1 to G2 ]###########")
     print("##################################################################")
     print()
 
