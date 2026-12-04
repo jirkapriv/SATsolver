@@ -1,11 +1,13 @@
+from itertools import combinations
 import subprocess
 from argparse import ArgumentParser
 
+
 def load_instance(input_file_name):
-    
-    with open(input_file_name,"r") as f:
+
+    with open(input_file_name, "r") as f:
         parts = f.read().split()
-    
+
     iterator = iter(parts)
     n = int(next(iterator))
     m = int(next(iterator))
@@ -24,27 +26,37 @@ def load_instance(input_file_name):
         edges2[v].add(u)
 
     return n, edges1, edges2
-    
+
 
 def encode(instance):
     n, edges1, edges2 = instance
     cnf = []
-    def identifier(u,v):
+
+    def identifier(u, v):
         return u * n + v + 1
-    
+
     for u in range(n):
         cnf.append([identifier(u, v) for v in range(n)] + [0])
         for v1 in range(n):
             for v2 in range(v1 + 1, n):
                 cnf.append([-identifier(u, v1), -identifier(u, v2), 0])
-                
+
     for v in range(n):
         cnf.append([identifier(u, v) for u in range(n)] + [0])
         for u1 in range(n):
             for u2 in range(u1 + 1, n):
                 cnf.append([-identifier(u1, v), -identifier(u2, v), 0])
-                    
+
+    for u1, u2 in combinations(range(n), 2):
+        edgeG1Bool = u2 in edges1[u1]
+        for v1, v2 in combinations(range(n), 2):
+            edgeG2Bool = v2 in edges2[v1]
+            if edgeG1Bool != edgeG2Bool:
+                cnf.append([-identifier(u1, v1), -identifier(u2, v2), 0])
+                cnf.append([-identifier(u1, v2), -identifier(u2, v1), 0])
+
     return (cnf, n*n)
+
 
 def call_solver(cnf, nr_vars, output_name, solver_name, verbosity):
     # print CNF into formula.cnf in DIMACS format
@@ -54,11 +66,13 @@ def call_solver(cnf, nr_vars, output_name, solver_name, verbosity):
             file.write(' '.join(str(lit) for lit in clause) + '\n')
 
     # call the solver and return the output
-    return subprocess.run(['./' + solver_name, '-model', '-verb=' + str(verbosity) , output_name], stdout=subprocess.PIPE)
+    return subprocess.run(['./' + solver_name, '-model', '-verb=' + str(verbosity), output_name], stdout=subprocess.PIPE)
+
 
 def print_result(result, n):
     for line in result.stdout.decode('utf-8').split('\n'):
-        print(line)                 # print the whole output of the SAT solver to stdout, so you can see the raw output for yourself
+        # print the whole output of the SAT solver to stdout, so you can see the raw output for yourself
+        print(line)
 
     # check the returned result
     if (result.returncode == 20):       # returncode for SAT is 10, for UNSAT is 20
@@ -68,11 +82,12 @@ def print_result(result, n):
     # the model starts with 'v'
     model = []
     for line in result.stdout.decode('utf-8').split('\n'):
-        if line.startswith("v"):    # there might be more lines of the model, each starting with 'v'
+        # there might be more lines of the model, each starting with 'v'
+        if line.startswith("v"):
             vars = line.split(" ")
             vars.remove("v")
-            model.extend(int(v) for v in vars)      
-    model.remove(0) # 0 is the end of the model, just ignore it
+            model.extend(int(v) for v in vars)
+    model.remove(0)  # 0 is the end of the model, just ignore it
 
     print()
     print("##################################################################")
@@ -86,6 +101,7 @@ def print_result(result, n):
             u = id // n
             v = id % n
             print(f"G1 {u} -> G2 {v}")
+
 
 if __name__ == "__main__":
 
@@ -123,7 +139,7 @@ if __name__ == "__main__":
         "--verb",
         default=1,
         type=int,
-        choices=range(0,2),
+        choices=range(0, 2),
         help=(
             "Verbosity of the SAT solver used."
         ),
