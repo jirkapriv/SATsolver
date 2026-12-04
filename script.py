@@ -1,4 +1,3 @@
-from itertools import combinations
 import subprocess
 from argparse import ArgumentParser
 
@@ -35,6 +34,17 @@ def encode(instance):
     def identifier(u, v):
         return u * n + v + 1
 
+    e_count1 = 0
+    for neighbors in edges1:
+        e_count1 += len(neighbors)
+
+    e_count2 = 0
+    for neighbors in edges2:
+        e_count2 += len(neighbors)
+
+    if e_count1 != e_count2:
+        return ([[0]], 0)
+
     for u in range(n):
         cnf.append([identifier(u, v) for v in range(n)] + [0])
         for v1 in range(n):
@@ -47,13 +57,14 @@ def encode(instance):
             for u2 in range(u1 + 1, n):
                 cnf.append([-identifier(u1, v), -identifier(u2, v), 0])
 
-    for u1, u2 in combinations(range(n), 2):
-        edgeG1Bool = u2 in edges1[u1]
-        for v1, v2 in combinations(range(n), 2):
-            edgeG2Bool = v2 in edges2[v1]
-            if edgeG1Bool != edgeG2Bool:
-                cnf.append([-identifier(u1, v1), -identifier(u2, v2), 0])
-                cnf.append([-identifier(u1, v2), -identifier(u2, v1), 0])
+    """
+    vezmeme vsechny hrany (u1, u2) a kazdy mozny obraz u1, plati ze obraz u2 v druhem grafu se zobrazi na nektereho souseda v1
+    """
+    for u1 in range(n):
+        for u2 in edges1[u1]:
+            for v1 in range(n):
+                cnf.append([-identifier(u1, v1)] + [identifier(u2, v2)
+                           for v2 in edges2[v1]] + [0])
 
     return (cnf, n*n)
 
