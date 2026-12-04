@@ -56,7 +56,7 @@ def call_solver(cnf, nr_vars, output_name, solver_name, verbosity):
     # call the solver and return the output
     return subprocess.run(['./' + solver_name, '-model', '-verb=' + str(verbosity) , output_name], stdout=subprocess.PIPE)
 
-def print_result(result):
+def print_result(result, n):
     for line in result.stdout.decode('utf-8').split('\n'):
         print(line)                 # print the whole output of the SAT solver to stdout, so you can see the raw output for yourself
 
@@ -80,7 +80,12 @@ def print_result(result):
     print("##################################################################")
     print()
 
-
+    for x in model:
+        if x > 0:
+            id = x - 1
+            u = id // n
+            v = id % n
+            print(f"G1 {u} -> G2 {v}")
 
 if __name__ == "__main__":
 
@@ -135,4 +140,4 @@ if __name__ == "__main__":
     result = call_solver(cnf, nr_vars, args.output, args.solver, args.verb)
 
     # interpret the result and print it in a human-readable format
-    print_result(result)
+    print_result(result, instance[0])
